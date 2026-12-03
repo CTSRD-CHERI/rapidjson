@@ -2023,8 +2023,18 @@ private:
     static const SizeType kDefaultArrayCapacity = RAPIDJSON_VALUE_DEFAULT_ARRAY_CAPACITY;
     static const SizeType kDefaultObjectCapacity = RAPIDJSON_VALUE_DEFAULT_OBJECT_CAPACITY;
 
+    struct String {
+        SizeType length;
+        SizeType hashcode;  //!< reserved
+        const Ch* str;
+    };  // 12 bytes in 32-bit mode, 16 bytes in 64-bit mode
+
     struct Flag {
-#if RAPIDJSON_48BITPOINTER_OPTIMIZATION
+#if defined(__CHERI_PURE_CAPABILITY__)
+        // String, ObjectData and ArrayData each end in an aligned capability.
+        // Keep the flags beyond that capability, including its alignment padding.
+        char payload[sizeof(String)];
+#elif RAPIDJSON_48BITPOINTER_OPTIMIZATION
         char payload[sizeof(SizeType) * 2 + 6];     // 2 x SizeType + lower 48-bit pointer
 #elif RAPIDJSON_64BIT
         char payload[sizeof(SizeType) * 2 + sizeof(void*) + 6]; // 6 padding bytes
@@ -2033,12 +2043,6 @@ private:
 #endif
         uint16_t flags;
     };
-
-    struct String {
-        SizeType length;
-        SizeType hashcode;  //!< reserved
-        const Ch* str;
-    };  // 12 bytes in 32-bit mode, 16 bytes in 64-bit mode
 
     // implementation detail: ShortString can represent zero-terminated strings up to MaxSize chars
     // (excluding the terminating zero) and store a value to determine the length of the contained

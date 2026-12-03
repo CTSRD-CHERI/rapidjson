@@ -304,7 +304,12 @@
     User can customize by defining the RAPIDJSON_ALIGN function macro.
 */
 #ifndef RAPIDJSON_ALIGN
+#if defined(__CHERI_PURE_CAPABILITY__)
+// Pool allocations can contain naturally aligned capabilities.
+#define RAPIDJSON_ALIGN(x) __builtin_align_up((x), __alignof__(void*))
+#else
 #define RAPIDJSON_ALIGN(x) (((x) + static_cast<size_t>(7u)) & ~static_cast<size_t>(7u))
+#endif
 #endif
 
 ///////////////////////////////////////////////////////////////////////////////
